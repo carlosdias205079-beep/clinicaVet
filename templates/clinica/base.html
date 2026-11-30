@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}Clínica{% endblock %}</title><link rel="stylesheet" href="/static/css/app.css"></head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar"><a class="brand" href="{% url 'dashboard' %}"><div class="brand-mark">V</div><div><strong>VetClinic</strong><span>Gestão veterinária</span></div></a>
+    <nav><a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><span>⌂</span> Dashboard</a>
+      <p class="nav-label">Cadastros</p>
+      <a href="{% url 'crud-list' 'tutores' %}" class="nav-link">👥 <span>Tutores</span></a>
+      <a href="{% url 'crud-list' 'animais' %}" class="nav-link">🐾 <span>Animais</span></a>
+      <p class="nav-label">Atendimento</p>
+      <a href="{% url 'crud-list' 'agendamentos' %}" class="nav-link">📅 <span>Agendamentos</span></a>
+      <a href="{% url 'crud-list' 'atendimentos' %}" class="nav-link">🩺 <span>Atendimentos</span></a>
+      <a href="{% url 'crud-list' 'vacinas' %}" class="nav-link">💉 <span>Vacinas</span></a>
+      <a href="{% url 'crud-list' 'exames' %}" class="nav-link">🔬 <span>Exames</span></a>
+      <p class="nav-label">Financeiro</p>
+      <a href="{% url 'crud-list' 'servicos' %}" class="nav-link">🛠 <span>Serviços</span></a>
+      <a href="{% url 'crud-list' 'itens-atendimento' %}" class="nav-link">📋 <span>Itens do atendimento</span></a>
+      <a href="{% url 'crud-list' 'pagamentos' %}" class="nav-link">💳 <span>Pagamentos</span></a>
+      <a href="{% url 'crud-list' 'metodos-pagamento' %}" class="nav-link">⚙ <span>Métodos</span></a>
+    </nav>
+    <form action="{% url 'logout' %}" method="post" class="logout-form">{% csrf_token %}<button type="submit">↪ Sair</button></form>
+  </aside>
+  <main class="main-content">
+    {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags|default:'success' }}">{{ message }}</div>{% endfor %}{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

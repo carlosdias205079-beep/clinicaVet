@@ -1,0 +1,103 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from .forms import (
+    TutorForm, AnimalForm, AgendamentoForm, AtendimentoForm, VacinaForm,
+    ExameForm, MetodoPagamentoForm, ServicoForm, AtendimentoServicoForm,
+    PagamentoForm,
+)
+from .models import (
+    Tutor, Animal, Agendamento, Atendimento, Vacina, Exame,
+    MetodoPagamento, Pagamento, Servico, AtendimentoServico,
+)
+
+
+@login_required
+def dashboard(request):
+    hoje = timezone.localdate()
+    context = {
+        "total_tutores": Tutor.objects.filter(ativo=True).count(),
+        "total_animais": Animal.objects.filter(ativo=True).count(),
+        "agendamentos_hoje": Agendamento.objects.filter(data_hora_inicio__date=hoje).exclude(status="Cancelado").count(),
+        "atendimentos_mes": Atendimento.objects.filter(data_atendimento__month=hoje.month, data_atendimento__year=hoje.year).count(),
+        "proximos_agendamentos": Agendamento.objects.select_related("animal", "veterinario").exclude(status__in=["Cancelado", "Concluído"]).order_by("data_hora_inicio")[:6],
+        "ultimos_atendimentos": Atendimento.objects.select_related("animal", "veterinario").order_by("-data_atendimento")[:5],
+    }
+    return render(request, "clinica/dashboard.html", context)
+
+
+def crud_config(model, form, title, fields):
+    return {"model": model, "form_class": form, "title": title, "fields": fields}
+
+
+CONFIGS = {
+    "tutores": crud_config(Tutor, TutorForm, "Tutores", ["nome_completo", "cpf", "telefone", "email", "ativo"]),
+    "animais": crud_config(Animal, AnimalForm, "Animais", ["nome", "especie", "raca", "sexo", "tutor", "ativo"]),
+    "agendamentos": crud_config(Agendamento, AgendamentoForm, "Agendamentos", ["animal", "veterinario", "data_hora_inicio", "data_hora_fim", "status"]),
+    "atendimentos": crud_config(Atendimento, AtendimentoForm, "Atendimentos", ["animal", "veterinario", "data_atendimento", "diagnostico", "status_financeiro"]),
+    "vacinas": crud_config(Vacina, VacinaForm, "Vacinas", ["animal", "tipo_vacina", "data_aplicacao", "data_proxima_dose"]),
+    "exames": crud_config(Exame, ExameForm, "Exames", ["animal", "tipo_exame", "data_solicitacao", "status"]),
+    "metodos-pagamento": crud_config(MetodoPagamento, MetodoPagamentoForm, "Métodos de pagamento", ["nome", "permite_parcelamento", "max_parcelas", "ativo"]),
+    "servicos": crud_config(Servico, ServicoForm, "Serviços", ["nome", "categoria", "valor", "duracao_minutos", "ativo"]),
+    "itens-atendimento": crud_config(AtendimentoServico, AtendimentoServicoForm, "Serviços realizados", ["atendimento", "servico", "quantidade", "valor_total"]),
+    "pagamentos": crud_config(Pagamento, PagamentoForm, "Pagamentos", ["atendimento", "tutor", "metodo_pagamento", "valor", "status"]),
+}
+
+
+@login_required
+def crud_list(request, recurso):
+    config = CONFIGS[recurso]
+    search = request.GET.get("q", "").strip()
+    queryset = config["model"].objects.all()
+    if search:
+        query = Q()
+        for field in config["fields"]:
+            try:
+                model_field = config["model"]._meta.get_field(field)
+                if model_field.get_internal_type() in ("CharField", "TextField", "DecimalField"):
+                    query |= Q(**{f"{field}__icontains": search})
+            except Exception:
+                pass
+        if query:
+            queryset = queryset.filter(query).distinct()
+    return render(request, "clinica/list.html", {"objetos": queryset, "config": config, "recurso": recurso, "search": search})
+
+
+@login_required
+def crud_create(request, recurso):
+    config = CONFIGS[recurso]
+    form = config["form_class"](request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"{config['title']} salvo com sucesso.")
+        return redirect("crud-list", recurso=recurso)
+    return render(request, "clinica/form.html", {"form": form, "config": config, "recurso": recurso, "titulo": f"Novo registro — {config['title']}"})
+
+
+@login_required
+def crud_update(request, recurso, pk):
+    config = CONFIGS[recurso]
+    obj = get_object_or_404(config["model"], pk=pk)
+    form = config["form_class"](request.POST or None, instance=obj)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"{config['title']} atualizado com sucesso.")
+        return redirect("crud-list", recurso=recurso)
+    return render(request, "clinica/form.html", {"form": form, "config": config, "recurso": recurso, "titulo": f"Editar — {config['title']}"})
+
+
+@login_required
+def crud_delete(request, recurso, pk):
+    config = CONFIGS[recurso]
+    obj = get_object_or_404(config["model"], pk=pk)
+    if request.method == "POST":
+        try:
+            obj.delete()
+            messages.success(request, "Registro excluído com sucesso.")
+        except Exception:
+            messages.error(request, "Não foi possível excluir: o registro possui vínculos no sistema.")
+        return redirect("crud-list", recurso=recurso)
+    return render(request, "clinica/confirm_delete.html", {"obj": obj, "config": config, "recurso": recurso})

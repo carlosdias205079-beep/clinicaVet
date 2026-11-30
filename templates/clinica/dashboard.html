@@ -1,0 +1,21 @@
+{% extends 'clinica/base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">Visão geral</p><h1>Dashboard</h1></div><a class="btn btn-primary" href="{% url 'crud-create' 'agendamentos' %}">+ Novo agendamento</a></section>
+<section class="stats-grid">
+  <article class="stat-card"><div class="stat-icon teal">🐾</div><div><span>Animais ativos</span><strong>{{ total_animais }}</strong></div></article>
+  <article class="stat-card"><div class="stat-icon blue">👥</div><div><span>Tutores ativos</span><strong>{{ total_tutores }}</strong></div></article>
+  <article class="stat-card"><div class="stat-icon amber">📅</div><div><span>Agendamentos hoje</span><strong>{{ agendamentos_hoje }}</strong></div></article>
+  <article class="stat-card"><div class="stat-icon mint">🩺</div><div><span>Atendimentos no mês</span><strong>{{ atendimentos_mes }}</strong></div></article>
+</section>
+<section class="dashboard-grid">
+  <article class="panel"><div class="panel-header"><h2>Próximos agendamentos</h2><a href="{% url 'crud-list' 'agendamentos' %}">Ver todos</a></div>
+    <div class="table-wrap"><table><thead><tr><th>Animal</th><th>Data</th><th>Veterinário</th><th>Status</th></tr></thead><tbody>
+      {% for item in proximos_agendamentos %}<tr><td><strong>{{ item.animal.nome }}</strong></td><td>{{ item.data_hora_inicio|date:"d/m H:i" }}</td><td>{{ item.veterinario.nome_completo }}</td><td><span class="badge">{{ item.status }}</span></td></tr>{% empty %}<tr><td colspan="4" class="empty">Nenhum agendamento encontrado.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </article>
+  <article class="panel"><div class="panel-header"><h2>Últimos atendimentos</h2><a href="{% url 'crud-list' 'atendimentos' %}">Ver todos</a></div>
+    {% for item in ultimos_atendimentos %}<div class="activity"><div class="activity-avatar">{{ item.animal.nome|first }}</div><div><strong>{{ item.animal.nome }}</strong><span>{{ item.data_atendimento|date:"d/m/Y H:i" }}</span></div></div>{% empty %}<p class="empty">Nenhum atendimento registrado.</p>{% endfor %}
+  </article>
+</section>
+{% endblock %}

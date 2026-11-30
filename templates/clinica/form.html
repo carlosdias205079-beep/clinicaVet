@@ -1,0 +1,11 @@
+{% extends 'clinica/base.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">{{ config.title }}</p><h1>{{ titulo }}</h1></div><a class="btn btn-secondary" href="{% url 'crud-list' recurso %}">← Voltar</a></section>
+<section class="panel form-panel">
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <form method="post">{% csrf_token %}<div class="form-grid">{% for field in form %}<div class="field {% if field.field.widget.input_type == 'checkbox' %}field-checkbox{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<small class="field-error">{{ field.errors|striptags }}</small>{% endif %}{% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}</div>{% endfor %}</div>
+    <div class="form-actions"><a class="btn btn-secondary" href="{% url 'crud-list' recurso %}">Cancelar</a><button class="btn btn-primary" type="submit">Salvar</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'clinica/base.html' %}
+{% block title %}Excluir registro{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">{{ config.title }}</p><h1>Confirmar exclusão</h1></div></section>
+<section class="panel confirm-card"><div class="confirm-icon">!</div><h2>Excluir este registro?</h2><p>{{ obj }}</p><form method="post">{% csrf_token %}<div class="form-actions"><a class="btn btn-secondary" href="{% url 'crud-list' recurso %}">Cancelar</a><button class="btn btn-danger" type="submit">Excluir</button></div></form></section>
+{% endblock %}
