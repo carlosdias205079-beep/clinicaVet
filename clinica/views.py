@@ -1,21 +1,76 @@
+from functools import wraps
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from .forms import (
-    TutorForm, AnimalForm, AgendamentoForm, AtendimentoForm, VacinaForm,
-    ExameForm, MetodoPagamentoForm, ServicoForm, AtendimentoServicoForm,
-    PagamentoForm,
+    CadastroTutorForm, TutorForm, AnimalForm, AgendamentoForm, AtendimentoForm,
+    VacinaForm, ExameForm, MetodoPagamentoForm, ServicoForm,
+    AtendimentoServicoForm, PagamentoForm,
 )
 from .models import (
-    Tutor, Animal, Agendamento, Atendimento, Vacina, Exame,
+    Usuario, Tutor, Animal, Agendamento, Atendimento, Vacina, Exame,
     MetodoPagamento, Pagamento, Servico, AtendimentoServico,
 )
 
 
-@login_required
+def home(request):
+    return render(request, "clinica/home.html")
+
+
+def cadastro(request):
+    if request.user.is_authenticated:
+        return redirect("home")
+
+    form = CadastroTutorForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            email = form.cleaned_data["email"]
+            user = form.save(commit=False)
+            user.username = email
+            user.email = email
+            user.first_name = form.cleaned_data["nome_completo"]
+            user.save()
+            Usuario.objects.create(
+                user=user,
+                nome_completo=form.cleaned_data["nome_completo"],
+                perfil="Tutor",
+            )
+            Tutor.objects.create(
+                nome_completo=form.cleaned_data["nome_completo"],
+                cpf=form.cleaned_data["cpf"],
+                telefone=form.cleaned_data["telefone"],
+                email=email,
+                endereco=form.cleaned_data["endereco"],
+            )
+        return redirect(f"{reverse('login')}?cadastro=sucesso")
+
+    return render(request, "registration/cadastro.html", {"form": form})
+
+
+def equipe_required(view_func):
+    @wraps(view_func)
+    def _wrapped_view(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path(), reverse("login"))
+        if request.user.is_staff or request.user.is_superuser or Usuario.objects.filter(
+            user=request.user,
+            perfil__in=("Administrador", "Veterinário", "Recepcionista"),
+            ativo=True,
+        ).exists():
+            return view_func(request, *args, **kwargs)
+        return render(request, "registration/acesso_negado.html", status=403)
+
+    return _wrapped_view
+
+
+@equipe_required
 def dashboard(request):
     hoje = timezone.localdate()
     context = {
@@ -47,7 +102,7 @@ CONFIGS = {
 }
 
 
-@login_required
+@equipe_required
 def crud_list(request, recurso):
     config = CONFIGS[recurso]
     search = request.GET.get("q", "").strip()
@@ -66,7 +121,7 @@ def crud_list(request, recurso):
     return render(request, "clinica/list.html", {"objetos": queryset, "config": config, "recurso": recurso, "search": search})
 
 
-@login_required
+@equipe_required
 def crud_create(request, recurso):
     config = CONFIGS[recurso]
     form = config["form_class"](request.POST or None)
@@ -77,7 +132,7 @@ def crud_create(request, recurso):
     return render(request, "clinica/form.html", {"form": form, "config": config, "recurso": recurso, "titulo": f"Novo registro — {config['title']}"})
 
 
-@login_required
+@equipe_required
 def crud_update(request, recurso, pk):
     config = CONFIGS[recurso]
     obj = get_object_or_404(config["model"], pk=pk)
@@ -89,7 +144,7 @@ def crud_update(request, recurso, pk):
     return render(request, "clinica/form.html", {"form": form, "config": config, "recurso": recurso, "titulo": f"Editar — {config['title']}"})
 
 
-@login_required
+@equipe_required
 def crud_delete(request, recurso, pk):
     config = CONFIGS[recurso]
     obj = get_object_or_404(config["model"], pk=pk)

@@ -1,0 +1,19 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acesso restrito | Clínica Veterinária</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="login-page">
+  <main class="login-card signup-card">
+    <div class="login-brand"><span class="brand-mark">V</span><span><strong>Clínica Veterinária</strong><small>Gestão integrada</small></span></div>
+    <p class="home-eyebrow">Área da equipe</p>
+    <h1>Acesso restrito</h1>
+    <p class="muted">Esta área contém informações de gestão disponíveis somente para a equipe autorizada da clínica.</p>
+    <a class="btn btn-primary btn-block signup-submit" href="{% url 'home' %}">Voltar ao início</a>
+  </main>
+</body>
+</html>

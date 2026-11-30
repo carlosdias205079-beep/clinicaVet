@@ -1,0 +1,40 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastro de tutor | Clínica Veterinária</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="login-page">
+  <main class="login-card signup-card">
+    <a class="login-brand signup-brand" href="{% url 'home' %}">
+      <span class="brand-mark">V</span>
+      <span><strong>Clínica Veterinária</strong><small>Gestão integrada</small></span>
+    </a>
+    <p class="home-eyebrow">Cadastro de tutor</p>
+    <h1>Crie sua conta</h1>
+    <p class="muted">Preencha seus dados para solicitar os serviços da clínica.</p>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <form method="post" class="signup-form" novalidate>
+      {% csrf_token %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+      {% for field in form.visible_fields %}
+        <div class="signup-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<small class="signup-help">{{ field.help_text|safe }}</small>{% endif %}
+          {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-primary btn-block signup-submit" type="submit">Criar minha conta <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="signup-login">Já tem uma conta? <a href="{% url 'login' %}">Entrar</a></p>
+    <a class="login-home-link" href="{% url 'home' %}">Voltar para a página inicial</a>
+  </main>
+</body>
+</html>

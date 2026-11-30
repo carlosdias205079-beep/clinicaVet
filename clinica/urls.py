@@ -3,7 +3,9 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path("", views.dashboard, name="dashboard"),
+    path("", views.home, name="home"),
+    path("cadastro/", views.cadastro, name="cadastro"),
+    path("dashboard/", views.dashboard, name="dashboard"),
     path("<slug:recurso>/", views.crud_list, name="crud-list"),
     path("<slug:recurso>/novo/", views.crud_create, name="crud-create"),
     path("<slug:recurso>/<int:pk>/editar/", views.crud_update, name="crud-update"),

@@ -1,0 +1,88 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Organize a rotina da clínica veterinária e tenha mais tempo para cuidar dos animais.">
+  <title>Início | Clínica Veterinária</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="home-page">
+  <header class="home-header">
+    <a class="home-brand" href="{% url 'home' %}" aria-label="Clínica Veterinária — início">
+      <span class="brand-mark">V</span>
+      <span><strong>Clínica Veterinária</strong><small>Gestão integrada</small></span>
+    </a>
+    <nav class="home-nav" aria-label="Navegação principal">
+      <a href="{% url 'cadastro' %}">Cadastro</a>
+      <a class="btn btn-primary home-nav-cta" href="{% url 'login' %}">Acessar sistema <span aria-hidden="true">→</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="home-hero">
+      <div class="home-hero-copy">
+        <p class="home-eyebrow"><span aria-hidden="true">✦</span> Cuidado em cada detalhe</p>
+        <h1>Mais organização para cuidar <span>do que importa.</span></h1>
+        <p class="home-hero-description">Uma rotina mais simples para a equipe da clínica e um atendimento mais organizado para cada tutor e seu animal.</p>
+        <div class="home-hero-actions">
+          <a class="btn btn-primary home-main-cta" href="{% url 'login' %}">Acessar sistema <span aria-hidden="true">→</span></a>
+          <a class="home-secondary-link" href="{% url 'cadastro' %}">Cadastre-se <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="home-trust-note"><span class="home-trust-icon" aria-hidden="true">✓</span> Informações organizadas em um só lugar</div>
+      </div>
+
+      <div class="home-hero-art" aria-hidden="true">
+        <div class="home-art-orbit home-art-orbit-one"></div>
+        <div class="home-art-orbit home-art-orbit-two"></div>
+        <div class="home-pet-card">
+          <div class="home-pet-card-top"><span class="home-pet-icon">🐾</span><span class="home-status"><i></i> Cuidado conectado</span></div>
+          <p class="home-card-eyebrow">ROTINA DA CLÍNICA</p>
+          <h2>Cada detalhe importa.</h2>
+          <p class="home-card-description">Cadastros, agenda e histórico organizados para apoiar o dia a dia da equipe.</p>
+          <div class="home-card-divider"></div>
+          <div class="home-card-bottom"><span class="home-card-check">✓</span><span>Pronto para cuidar melhor</span><span class="home-card-arrow">↗</span></div>
+        </div>
+        <div class="home-floating-paw home-floating-paw-one">🐾</div>
+        <div class="home-floating-paw home-floating-paw-two">✦</div>
+        <div class="home-art-caption"><span></span> Gestão que acompanha o cuidado</div>
+      </div>
+    </section>
+
+    <section class="home-features" id="recursos">
+      <div class="home-section-heading">
+        <p class="home-eyebrow">Tudo conectado</p>
+        <h2>Uma clínica mais organizada, do cadastro ao atendimento.</h2>
+        <p>As ferramentas essenciais para acompanhar a rotina e manter as informações da clínica reunidas.</p>
+      </div>
+      <div class="home-feature-grid">
+        <article class="home-feature-card">
+          <span class="home-feature-icon home-feature-teal" aria-hidden="true">🐾</span>
+          <h3>Tutores e animais</h3>
+          <p>Cadastros organizados para manter juntos os dados dos tutores e o cuidado de cada animal.</p>
+          <span class="home-feature-number">01</span>
+        </article>
+        <article class="home-feature-card">
+          <span class="home-feature-icon home-feature-amber" aria-hidden="true">▦</span>
+          <h3>Agenda e atendimentos</h3>
+          <p>Acompanhe os agendamentos e registre atendimentos em uma rotina mais clara para a equipe.</p>
+          <span class="home-feature-number">02</span>
+        </article>
+        <article class="home-feature-card">
+          <span class="home-feature-icon home-feature-mint" aria-hidden="true">♡</span>
+          <h3>Histórico de saúde</h3>
+          <p>Reúna informações sobre consultas, vacinas e exames para apoiar o acompanhamento dos animais.</p>
+          <span class="home-feature-number">03</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="home-cta-band">
+      <div><p class="home-eyebrow">Sua rotina, mais leve</p><h2>Vamos cuidar de cada detalhe?</h2></div>
+      <a class="btn home-cta-button" href="{% url 'login' %}">Entrar no sistema <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  <footer class="home-footer"><a class="home-footer-brand" href="{% url 'home' %}"><span class="brand-mark">V</span> Clínica Veterinária</a><span>Organização para cuidar melhor.</span></footer>
+</body>
+</html>

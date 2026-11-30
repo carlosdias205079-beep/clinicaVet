@@ -9,12 +9,15 @@
   <main class="login-card">
     <div class="login-brand"><div class="brand-mark">V</div><div><strong>Clínica Veterinária</strong><span>Gestão integrada</span></div></div>
     <h1>Bem-vindo</h1><p class="muted">Acesse sua conta para continuar</p>
+    {% if request.GET.cadastro == "sucesso" %}<div class="alert alert-success" role="status">Cadastro realizado. Entre com seu e-mail e sua senha.</div>{% endif %}
     {% if form.errors %}<div class="alert alert-danger">Usuário ou senha inválidos.</div>{% endif %}
     <form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
-      <label for="id_username">Usuário</label><input class="form-control" id="id_username" name="username" autocomplete="username" required>
+      <label for="id_username">Usuário ou e-mail</label><input class="form-control" id="id_username" name="username" autocomplete="username" required>
       <label for="id_password">Senha</label><input class="form-control" id="id_password" name="password" type="password" autocomplete="current-password" required>
       <button class="btn btn-primary btn-block" type="submit">Entrar no sistema</button>
     </form>
+    <p class="signup-login">Ainda não tem uma conta? <a href="{% url 'cadastro' %}">Cadastre-se</a></p>
+    <a class="login-home-link" href="{% url 'home' %}">Voltar para a página inicial</a>
   </main>
 </body>
 </html>

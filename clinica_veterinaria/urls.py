@@ -15,12 +15,28 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.contrib.auth import views as auth_views
-from django.urls import include, path
+from django.contrib.auth.views import LoginView, LogoutView
+from django.urls import include, path, reverse
+
+from clinica.models import Usuario
+
+
+class ClinicaLoginView(LoginView):
+    template_name = 'registration/login.html'
+
+    def get_success_url(self):
+        user = self.request.user
+        if not user.is_staff and not user.is_superuser and Usuario.objects.filter(
+            user=user,
+            perfil="Tutor",
+            ativo=True,
+        ).exists():
+            return reverse("home")
+        return super().get_success_url()
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
-    path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+    path('login/', ClinicaLoginView.as_view(), name='login'),
+    path('logout/', LogoutView.as_view(), name='logout'),
     path('', include('clinica.urls')),
 ]

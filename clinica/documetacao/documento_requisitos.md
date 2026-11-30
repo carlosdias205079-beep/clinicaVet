@@ -41,6 +41,7 @@ Os requisitos funcionais abaixo contemplam o escopo clínico original (RF01–RF
 | **RF10** | O sistema deverá permitir cadastrar e gerenciar o catálogo de serviços oferecidos pela clínica, incluindo categoria, preço padrão e duração média. | Essencial | servico |
 | **RF11** | O sistema deverá permitir registrar os serviços realizados em cada atendimento, calculando quantidades, valores unitários, descontos e valor total. | Essencial | atendimento_servico, atendimento, servico |
 | **RF12** | O sistema deverá permitir controlar pagamentos dos atendimentos, métodos de pagamento, parcelamentos, comprovantes e eventuais estornos. | Essencial | pagamento, metodo_pagamento, atendimento, tutor, usuario |
+| **RF13** | O sistema deverá permitir que tutores solicitem uma conta pública com perfil Tutor, enquanto a administração de contas e a atribuição de perfis ficam restritas a administradores. | Essencial | usuario, tutor |
 **5. Requisitos Não Funcionais (RNF)**
 
 | **Código** | **Descrição do Requisito Não Funcional** | **Como Poderá ser Verificado?** |
@@ -60,6 +61,7 @@ Os requisitos funcionais abaixo contemplam o escopo clínico original (RF01–RF
 | **RN05** | Todos os pagamentos registrados no sistema devem estar obrigatoriamente vinculados a um atendimento. | RF12 | pagamento, atendimento |
 | **RN06** | O valor total do atendimento deve corresponder à soma dos serviços realizados (considerando quantidades e descontos aplicados). | RF11, RF12 | atendimento, atendimento_servico, servico |
 | **RN07** | Serviços marcados como inativos no catálogo não podem ser utilizados ou vinculados em novos atendimentos. | RF10, RF11 | servico, atendimento_servico |
+| **RN08** | O cadastro público cria somente contas com perfil Tutor. A criação, edição, consulta, exclusão e atribuição de perfis de contas da equipe são restritas a administradores. | RF13 | usuario, tutor |
 **7. Matriz de Rastreabilidade: Requisitos × Dicionário de Dados**
 
 Rastreabilidade direta entre os requisitos funcionais e as entidades do modelo relacional:
@@ -78,4 +80,3 @@ Rastreabilidade direta entre os requisitos funcionais e as entidades do modelo r
 | **RF10** | Cadastro e gerenciamento de serviços | servico |
 | **RF11** | Registro dos serviços realizados | atendimento_servico, atendimento, servico |
 | **RF12** | Controle de pagamentos | pagamento, metodo_pagamento, atendimento, tutor, usuario |
-

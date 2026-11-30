@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import UserAdmin
 
 from .models import (
     Usuario, Tutor, Animal, Agendamento, Atendimento, Vacina, Exame,
@@ -6,11 +8,58 @@ from .models import (
 )
 
 
+User = get_user_model()
+
+
+def can_manage_accounts(request):
+    return request.user.is_superuser or Usuario.objects.filter(
+        user=request.user,
+        perfil="Administrador",
+        ativo=True,
+    ).exists()
+
+
+admin.site.unregister(User)
+
+
+@admin.register(User)
+class ClinicUserAdmin(UserAdmin):
+    def has_module_permission(self, request):
+        return can_manage_accounts(request)
+
+    def has_view_permission(self, request, obj=None):
+        return can_manage_accounts(request)
+
+    def has_add_permission(self, request):
+        return can_manage_accounts(request)
+
+    def has_change_permission(self, request, obj=None):
+        return can_manage_accounts(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return can_manage_accounts(request)
+
+
 @admin.register(Usuario)
 class UsuarioAdmin(admin.ModelAdmin):
     list_display = ("nome_completo", "perfil", "registro_profissional", "ativo")
     list_filter = ("perfil", "ativo")
     search_fields = ("nome_completo", "registro_profissional")
+
+    def has_module_permission(self, request):
+        return can_manage_accounts(request)
+
+    def has_view_permission(self, request, obj=None):
+        return can_manage_accounts(request)
+
+    def has_add_permission(self, request):
+        return can_manage_accounts(request)
+
+    def has_change_permission(self, request, obj=None):
+        return can_manage_accounts(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return can_manage_accounts(request)
 
 
 @admin.register(Tutor)

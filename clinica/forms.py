@@ -1,10 +1,70 @@
 from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
 from django.core.exceptions import ValidationError
 
 from .models import (
     Tutor, Animal, Agendamento, Atendimento, Vacina, Exame,
     MetodoPagamento, Servico, AtendimentoServico, Pagamento,
 )
+
+
+class CadastroTutorForm(UserCreationForm):
+    username = forms.CharField(required=False, widget=forms.HiddenInput)
+    nome_completo = forms.CharField(max_length=150, label="Nome completo")
+    email = forms.EmailField(max_length=150, label="E-mail")
+    cpf = forms.CharField(max_length=14, label="CPF")
+    telefone = forms.CharField(max_length=20, label="Telefone ou WhatsApp")
+    endereco = forms.CharField(
+        max_length=255,
+        label="Endereço",
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "street-address"}),
+    )
+
+    class Meta(UserCreationForm.Meta):
+        model = get_user_model()
+        fields = ("username",)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.order_fields(
+            (
+                "nome_completo",
+                "email",
+                "cpf",
+                "telefone",
+                "endereco",
+                "password1",
+                "password2",
+                "username",
+            )
+        )
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+        self.fields["username"].widget = forms.HiddenInput()
+        self.fields["password1"].label = "Senha"
+        self.fields["password2"].label = "Confirmar senha"
+        self.fields["nome_completo"].widget.attrs["autocomplete"] = "name"
+        self.fields["email"].widget.attrs["autocomplete"] = "email"
+        self.fields["telefone"].widget.attrs["autocomplete"] = "tel"
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        User = get_user_model()
+        if User.objects.filter(email__iexact=email).exists() or User.objects.filter(
+            username__iexact=email
+        ).exists():
+            raise ValidationError("Já existe uma conta com este e-mail.")
+        if Tutor.objects.filter(email__iexact=email).exists():
+            raise ValidationError("Já existe um cadastro com este e-mail.")
+        return email
+
+    def clean_cpf(self):
+        cpf = self.cleaned_data["cpf"].strip()
+        if Tutor.objects.filter(cpf=cpf).exists():
+            raise ValidationError("Já existe um cadastro com este CPF.")
+        return cpf
 
 
 class BaseModelForm(forms.ModelForm):
