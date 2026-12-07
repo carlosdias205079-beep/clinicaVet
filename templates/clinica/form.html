@@ -4,8 +4,26 @@
 <section class="page-heading"><div><p class="eyebrow">{{ config.title }}</p><h1>{{ titulo }}</h1></div><a class="btn btn-secondary" href="{% url 'crud-list' recurso %}">← Voltar</a></section>
 <section class="panel form-panel">
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-  <form method="post">{% csrf_token %}<div class="form-grid">{% for field in form %}<div class="field {% if field.field.widget.input_type == 'checkbox' %}field-checkbox{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<small class="field-error">{{ field.errors|striptags }}</small>{% endif %}{% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}</div>{% endfor %}</div>
+  <form method="post">{% csrf_token %}<div class="form-grid">{% for field in form %}<div class="field {% if field.field.widget.input_type == 'checkbox' %}field-checkbox{% endif %}" {% if field.name == 'especie_outro' and form.especie.value != '__outra__' %}hidden{% endif %}><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<small class="field-error">{{ field.errors|striptags }}</small>{% endif %}{% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}</div>{% endfor %}</div>
     <div class="form-actions"><a class="btn btn-secondary" href="{% url 'crud-list' recurso %}">Cancelar</a><button class="btn btn-primary" type="submit">Salvar</button></div>
   </form>
 </section>
+{% if recurso == 'animais' %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const especie = document.getElementById("id_especie");
+    const especieOutro = document.getElementById("id_especie_outro");
+    const blocoEspecieOutro = especieOutro.closest(".field");
+
+    function atualizarCampoOutro() {
+      const mostrar = especie.value === "__outra__";
+      blocoEspecieOutro.hidden = !mostrar;
+      especieOutro.required = mostrar;
+    }
+
+    especie.addEventListener("change", atualizarCampoOutro);
+    atualizarCampoOutro();
+  });
+</script>
+{% endif %}
 {% endblock %}

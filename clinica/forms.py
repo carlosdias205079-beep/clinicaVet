@@ -70,6 +70,7 @@ class CadastroTutorForm(UserCreationForm):
 class BaseModelForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields.pop("ativo", None)
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 
@@ -81,10 +82,49 @@ class TutorForm(BaseModelForm):
 
 
 class AnimalForm(BaseModelForm):
+    OUTRA_ESPECIE = "__outra__"
+    ESPECIES = (
+        ("Cachorro", "Cachorro"),
+        ("Gato", "Gato"),
+        ("Hamster", "Hamster"),
+        ("Porquinho da Índia", "Porquinho da Índia"),
+        ("Pássaro", "Pássaro"),
+        (OUTRA_ESPECIE, "Outros"),
+    )
+
+    especie = forms.ChoiceField(label="Espécie", choices=ESPECIES)
+    especie_outro = forms.CharField(
+        label="Qual espécie?",
+        max_length=60,
+        required=False,
+    )
+
     class Meta:
         model = Animal
         fields = ["tutor", "nome", "especie", "raca", "sexo", "data_nascimento", "idade_aproximada", "observacoes", "ativo"]
-        widgets = {"data_nascimento": forms.DateInput(attrs={"type": "date"})}
+        widgets = {
+            "data_nascimento": forms.DateInput(
+                format="%Y-%m-%d",
+                attrs={"type": "date"},
+            )
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        especies_padrao = {value for value, _ in self.ESPECIES[:-1]}
+        if self.instance.pk and self.instance.especie not in especies_padrao:
+            self.initial["especie"] = self.OUTRA_ESPECIE
+            self.initial["especie_outro"] = self.instance.especie
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("especie") == self.OUTRA_ESPECIE:
+            especie_outro = cleaned.get("especie_outro", "").strip()
+            if especie_outro:
+                cleaned["especie"] = especie_outro
+            elif not self.has_error("especie_outro"):
+                self.add_error("especie_outro", "Informe a espécie.")
+        return cleaned
 
 
 class AgendamentoForm(BaseModelForm):
@@ -92,8 +132,14 @@ class AgendamentoForm(BaseModelForm):
         model = Agendamento
         fields = ["animal", "veterinario", "recepcionista", "data_hora_inicio", "data_hora_fim", "motivo", "status", "observacoes"]
         widgets = {
-            "data_hora_inicio": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "data_hora_fim": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "data_hora_inicio": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M",
+                attrs={"type": "datetime-local"},
+            ),
+            "data_hora_fim": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M",
+                attrs={"type": "datetime-local"},
+            ),
         }
 
     def clean(self):
