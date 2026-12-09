@@ -1,10 +1,12 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.forms import UserCreationForm
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 
 from .models import (
-    Tutor, Animal, Agendamento, Atendimento, Vacina, Exame,
+    Usuario, Tutor, Animal, Agendamento, Atendimento, Vacina, Exame,
     MetodoPagamento, Servico, AtendimentoServico, Pagamento,
 )
 
@@ -81,8 +83,114 @@ class TutorForm(BaseModelForm):
         fields = ["nome_completo", "cpf", "telefone", "email", "endereco", "ativo"]
 
 
+class EquipeForm(forms.ModelForm):
+    email = forms.EmailField(label="E-mail")
+    perfil = forms.ChoiceField(
+        label="Função",
+        choices=tuple(choice for choice in Usuario.PERFIS if choice[0] != "Tutor"),
+    )
+    senha = forms.CharField(
+        label="Senha",
+        widget=forms.PasswordInput,
+        required=False,
+        help_text="Obrigatória para novos integrantes; deixe em branco para manter a senha atual.",
+    )
+    confirmar_senha = forms.CharField(
+        label="Confirmar senha",
+        widget=forms.PasswordInput,
+        required=False,
+    )
+
+    class Meta:
+        model = Usuario
+        fields = ["nome_completo", "perfil", "registro_profissional", "ativo"]
+        labels = {
+            "nome_completo": "Nome completo",
+            "registro_profissional": "Registro profissional",
+            "ativo": "Ativo",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.order_fields(
+            (
+                "nome_completo",
+                "email",
+                "perfil",
+                "registro_profissional",
+                "ativo",
+                "senha",
+                "confirmar_senha",
+            )
+        )
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+        if self.instance.pk:
+            self.initial["email"] = self.instance.user.email
+        else:
+            self.fields["ativo"].initial = True
+            self.fields["senha"].required = True
+            self.fields["confirmar_senha"].required = True
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        User = get_user_model()
+        users = User.objects.filter(
+            Q(email__iexact=email)
+            | Q(username__iexact=email)
+        )
+        if self.instance.pk:
+            users = users.exclude(pk=self.instance.user_id)
+        if users.exists():
+            raise ValidationError("Já existe uma conta com este e-mail.")
+        if Tutor.objects.filter(email__iexact=email).exists():
+            raise ValidationError("Já existe um cadastro com este e-mail.")
+        return email
+
+    def clean(self):
+        cleaned = super().clean()
+        senha = cleaned.get("senha")
+        confirmar_senha = cleaned.get("confirmar_senha")
+        if (senha or confirmar_senha) and senha != confirmar_senha:
+            self.add_error("confirmar_senha", "As senhas não coincidem.")
+        if senha:
+            User = get_user_model()
+            user = User(
+                username=cleaned.get("email", ""),
+                email=cleaned.get("email", ""),
+                first_name=cleaned.get("nome_completo", ""),
+            )
+            try:
+                validate_password(senha, user=user)
+            except ValidationError as error:
+                self.add_error("senha", error)
+
+        if (
+            self.instance.pk
+            and self.instance.perfil == "Administrador"
+            and self.instance.ativo
+            and (
+                cleaned.get("perfil") != "Administrador"
+                or not cleaned.get("ativo")
+            )
+            and not Usuario.objects.filter(
+                perfil="Administrador",
+                ativo=True,
+            ).exclude(pk=self.instance.pk).exists()
+        ):
+            self.add_error(
+                "ativo" if not cleaned.get("ativo") else "perfil",
+                "Mantenha ao menos um administrador ativo na equipe.",
+            )
+        return cleaned
+
+
 class AnimalForm(BaseModelForm):
     OUTRA_ESPECIE = "__outra__"
+    SEXOS = (
+        ("Macho", "Macho"),
+        ("Fêmea", "Fêmea"),
+    )
     ESPECIES = (
         ("Cachorro", "Cachorro"),
         ("Gato", "Gato"),
@@ -93,6 +201,7 @@ class AnimalForm(BaseModelForm):
     )
 
     especie = forms.ChoiceField(label="Espécie", choices=ESPECIES)
+    sexo = forms.ChoiceField(label="Sexo", choices=SEXOS)
     especie_outro = forms.CharField(
         label="Qual espécie?",
         max_length=60,
@@ -102,6 +211,9 @@ class AnimalForm(BaseModelForm):
     class Meta:
         model = Animal
         fields = ["tutor", "nome", "especie", "raca", "sexo", "data_nascimento", "idade_aproximada", "observacoes", "ativo"]
+        labels = {
+            "data_nascimento": "data de nascimento ou acolhimento",
+        }
         widgets = {
             "data_nascimento": forms.DateInput(
                 format="%Y-%m-%d",
@@ -142,6 +254,38 @@ class AgendamentoForm(BaseModelForm):
             ),
         }
 
+    def __init__(self, *args, recepcionista_atual=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.recepcionista_atual = None
+        self.fields["veterinario"].queryset = Usuario.objects.filter(
+            perfil="Veterinário"
+        )
+        self.fields["recepcionista"].queryset = Usuario.objects.filter(
+            perfil="Recepcionista"
+        )
+        if recepcionista_atual is not None:
+            self.recepcionista_atual = Usuario.objects.filter(
+                user=recepcionista_atual,
+                perfil="Recepcionista",
+                ativo=True,
+            ).first()
+            if self.recepcionista_atual:
+                self.fields["recepcionista"].queryset = (
+                    self.fields["recepcionista"].queryset.filter(
+                        pk=self.recepcionista_atual.pk
+                    )
+                )
+                self.initial["recepcionista"] = self.recepcionista_atual.pk
+
+    def save(self, commit=True):
+        agendamento = super().save(commit=False)
+        if self.recepcionista_atual:
+            agendamento.recepcionista = self.recepcionista_atual
+        if commit:
+            agendamento.save()
+            self.save_m2m()
+        return agendamento
+
     def clean(self):
         cleaned = super().clean()
         inicio = cleaned.get("data_hora_inicio")
@@ -167,6 +311,13 @@ class AtendimentoForm(BaseModelForm):
     class Meta:
         model = Atendimento
         fields = ["agendamento", "animal", "veterinario", "diagnostico", "tratamento", "prescricao", "valor_total", "status_financeiro"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["agendamento"].queryset = Agendamento.objects.select_related(
+            "animal__tutor",
+            "veterinario",
+        )
 
 
 class VacinaForm(BaseModelForm):

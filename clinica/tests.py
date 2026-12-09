@@ -5,7 +5,10 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .forms import AgendamentoForm, AnimalForm, MetodoPagamentoForm, ServicoForm, TutorForm
+from .forms import (
+    AgendamentoForm, AnimalForm, AtendimentoForm, EquipeForm, MetodoPagamentoForm,
+    ServicoForm, TutorForm,
+)
 from .models import Agendamento, Animal, MetodoPagamento, Servico, Tutor, Usuario
 from .templatetags.clinica_tags import get_field
 
@@ -207,6 +210,15 @@ class AnimalSpeciesFormTests(TestCase):
             telefone="11977776666",
         )
 
+    def test_sex_is_a_dropdown_with_male_and_female_options(self):
+        field = AnimalForm().fields["sexo"]
+
+        self.assertEqual(field.widget.input_type, "select")
+        self.assertEqual(
+            list(field.choices),
+            [("Macho", "Macho"), ("Fêmea", "Fêmea")],
+        )
+
     def test_other_species_is_required_when_selected(self):
         form = AnimalForm(
             data={
@@ -262,6 +274,141 @@ class AnimalSpeciesFormTests(TestCase):
         self.assertIn('value="2020-04-05"', str(form["data_nascimento"]))
 
 
+class TeamManagementTests(TestCase):
+    def setUp(self):
+        self.admin_user = get_user_model().objects.create_user(
+            username="admin@example.com",
+            email="admin@example.com",
+            password="Vet@2026-clinicaSafe",
+        )
+        self.admin_profile = Usuario.objects.create(
+            user=self.admin_user,
+            nome_completo="Administradora",
+            perfil="Administrador",
+        )
+        self.client.force_login(self.admin_user)
+
+    def test_admin_can_view_team_page(self):
+        response = self.client.get(reverse("equipe-list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Novo integrante")
+
+    def test_admin_can_create_staff_member_and_account(self):
+        response = self.client.post(
+            reverse("equipe-create"),
+            {
+                "nome_completo": "João da Silva",
+                "email": "joao@example.com",
+                "perfil": "Veterinário",
+                "registro_profissional": "CRMV-123",
+                "ativo": "on",
+                "senha": "Vet@2026-clinicaSafe",
+                "confirmar_senha": "Vet@2026-clinicaSafe",
+            },
+        )
+
+        self.assertRedirects(response, reverse("equipe-list"))
+        user = get_user_model().objects.get(username="joao@example.com")
+        self.assertTrue(user.check_password("Vet@2026-clinicaSafe"))
+        self.assertEqual(user.first_name, "João da Silva")
+        self.assertEqual(user.perfil_clinica.perfil, "Veterinário")
+
+    def test_non_admin_cannot_access_team_management(self):
+        user = get_user_model().objects.create_user(
+            username="vet@example.com",
+            email="vet@example.com",
+            password="Vet@2026-clinicaSafe",
+        )
+        Usuario.objects.create(
+            user=user,
+            nome_completo="Veterinário",
+            perfil="Veterinário",
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("equipe-list"))
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_edit_updates_login_email_and_deactivates_account(self):
+        user = get_user_model().objects.create_user(
+            username="recepcao@example.com",
+            email="recepcao@example.com",
+            password="Vet@2026-clinicaSafe",
+        )
+        integrante = Usuario.objects.create(
+            user=user,
+            nome_completo="Recepcionista",
+            perfil="Recepcionista",
+        )
+
+        response = self.client.post(
+            reverse("equipe-update", args=[integrante.pk]),
+            {
+                "nome_completo": "Recepcionista Atualizada",
+                "email": "recepcao.nova@example.com",
+                "perfil": "Recepcionista",
+                "registro_profissional": "",
+                "senha": "",
+                "confirmar_senha": "",
+            },
+        )
+
+        self.assertRedirects(response, reverse("equipe-list"))
+        integrante.refresh_from_db()
+        user.refresh_from_db()
+        self.assertFalse(integrante.ativo)
+        self.assertEqual(user.username, "recepcao.nova@example.com")
+        self.assertEqual(user.email, "recepcao.nova@example.com")
+        self.assertFalse(user.is_active)
+
+    def test_last_active_admin_cannot_be_deactivated(self):
+        response = self.client.post(
+            reverse("equipe-update", args=[self.admin_profile.pk]),
+            {
+                "nome_completo": "Administradora",
+                "email": "admin@example.com",
+                "perfil": "Administrador",
+                "registro_profissional": "",
+                "senha": "",
+                "confirmar_senha": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.admin_profile.refresh_from_db()
+        self.assertTrue(self.admin_profile.ativo)
+        self.assertContains(response, "Mantenha ao menos um administrador ativo")
+
+    def test_password_confirmation_is_required_when_changing_password(self):
+        user = get_user_model().objects.create_user(
+            username="vet@example.com",
+            email="vet@example.com",
+            password="Vet@2026-clinicaSafe",
+        )
+        integrante = Usuario.objects.create(
+            user=user,
+            nome_completo="Veterinário",
+            perfil="Veterinário",
+        )
+        form = EquipeForm(
+            data={
+                "nome_completo": "Veterinário",
+                "email": "vet@example.com",
+                "perfil": "Veterinário",
+                "registro_profissional": "",
+                "ativo": "on",
+                "senha": "",
+                "confirmar_senha": "Nova@Senha2026",
+            },
+            instance=integrante,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("confirmar_senha", form.errors)
+
+
 class AgendamentoDateTimeFormTests(TestCase):
     def setUp(self):
         user = get_user_model().objects.create_user(username="veterinario")
@@ -300,6 +447,14 @@ class AgendamentoDateTimeFormTests(TestCase):
             str(form["data_hora_fim"]),
         )
 
+    def test_atendimento_agendamento_option_shows_related_details(self):
+        form = AtendimentoForm()
+
+        self.assertIn(
+            "Tutor de teste — Rex — Veterinário de teste — 01/05/2030 10:30",
+            str(form["agendamento"]),
+        )
+
     def test_edit_form_saves_changed_date_and_time(self):
         form = AgendamentoForm(
             data={
@@ -326,3 +481,71 @@ class AgendamentoDateTimeFormTests(TestCase):
             timezone.localtime(agendamento.data_hora_fim).strftime("%Y-%m-%dT%H:%M"),
             "2030-05-01T13:00",
         )
+
+    def test_staff_fields_only_offer_their_matching_profiles(self):
+        recepcionista_user = get_user_model().objects.create_user(
+            username="recepcionista",
+        )
+        recepcionista = Usuario.objects.create(
+            user=recepcionista_user,
+            nome_completo="Recepcionista de teste",
+            perfil="Recepcionista",
+        )
+        administrador_user = get_user_model().objects.create_user(
+            username="administrador",
+        )
+        Usuario.objects.create(
+            user=administrador_user,
+            nome_completo="Administrador de teste",
+            perfil="Administrador",
+        )
+
+        form = AgendamentoForm()
+
+        self.assertEqual(
+            set(form.fields["veterinario"].queryset.values_list("perfil", flat=True)),
+            {"Veterinário"},
+        )
+        self.assertEqual(
+            set(form.fields["recepcionista"].queryset.values_list("perfil", flat=True)),
+            {"Recepcionista"},
+        )
+        recepcionista_form = AgendamentoForm(recepcionista_atual=recepcionista_user)
+        self.assertEqual(
+            list(
+                recepcionista_form.fields["recepcionista"].queryset.values_list(
+                    "pk", flat=True
+                )
+            ),
+            [recepcionista.pk],
+        )
+
+    def test_new_appointment_is_linked_to_logged_in_receptionist(self):
+        recepcionista_user = get_user_model().objects.create_user(
+            username="recepcionista",
+        )
+        recepcionista = Usuario.objects.create(
+            user=recepcionista_user,
+            nome_completo="Recepcionista de teste",
+            perfil="Recepcionista",
+        )
+        self.client.force_login(recepcionista_user)
+
+        response = self.client.post(
+            reverse("crud-create", args=["agendamentos"]),
+            {
+                "animal": self.agendamento.animal_id,
+                "veterinario": self.agendamento.veterinario_id,
+                "data_hora_inicio": "2030-05-02T10:30",
+                "data_hora_fim": "2030-05-02T11:30",
+                "motivo": "Consulta agendada pela recepção",
+                "status": "Agendado",
+                "observacoes": "",
+            },
+        )
+
+        self.assertRedirects(response, reverse("crud-list", args=["agendamentos"]))
+        agendamento = Agendamento.objects.get(
+            motivo="Consulta agendada pela recepção"
+        )
+        self.assertEqual(agendamento.recepcionista, recepcionista)

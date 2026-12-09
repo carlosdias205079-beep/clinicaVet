@@ -1,6 +1,7 @@
 from functools import wraps
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.db import transaction
@@ -10,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .forms import (
-    CadastroTutorForm, TutorForm, AnimalForm, AgendamentoForm, AtendimentoForm,
+    CadastroTutorForm, EquipeForm, TutorForm, AnimalForm, AgendamentoForm, AtendimentoForm,
     VacinaForm, ExameForm, MetodoPagamentoForm, ServicoForm,
     AtendimentoServicoForm, PagamentoForm,
 )
@@ -70,6 +71,22 @@ def equipe_required(view_func):
     return _wrapped_view
 
 
+def administrador_required(view_func):
+    @wraps(view_func)
+    def _wrapped_view(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path(), reverse("login"))
+        if request.user.is_superuser or Usuario.objects.filter(
+            user=request.user,
+            perfil="Administrador",
+            ativo=True,
+        ).exists():
+            return view_func(request, *args, **kwargs)
+        return render(request, "registration/acesso_negado.html", status=403)
+
+    return _wrapped_view
+
+
 @equipe_required
 def dashboard(request):
     hoje = timezone.localdate()
@@ -82,6 +99,70 @@ def dashboard(request):
         "ultimos_atendimentos": Atendimento.objects.select_related("animal", "veterinario").order_by("-data_atendimento")[:5],
     }
     return render(request, "clinica/dashboard.html", context)
+
+
+@administrador_required
+def equipe_list(request):
+    search = request.GET.get("q", "").strip()
+    equipe = Usuario.objects.select_related("user").exclude(perfil="Tutor")
+    if search:
+        equipe = equipe.filter(
+            Q(nome_completo__icontains=search)
+            | Q(user__email__icontains=search)
+            | Q(perfil__icontains=search)
+            | Q(registro_profissional__icontains=search)
+        )
+    return render(
+        request,
+        "clinica/equipe_list.html",
+        {"equipe": equipe.order_by("nome_completo"), "search": search},
+    )
+
+
+@administrador_required
+def equipe_form(request, pk=None):
+    integrante = None
+    if pk is not None:
+        integrante = get_object_or_404(
+            Usuario.objects.exclude(perfil="Tutor"),
+            pk=pk,
+        )
+
+    form = EquipeForm(request.POST or None, instance=integrante)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            integrante = form.save(commit=False)
+            dados = form.cleaned_data
+            if integrante.pk:
+                usuario = integrante.user
+                usuario.username = dados["email"]
+                usuario.email = dados["email"]
+                usuario.first_name = dados["nome_completo"]
+                usuario.is_active = dados["ativo"]
+                if dados["senha"]:
+                    usuario.set_password(dados["senha"])
+            else:
+                User = get_user_model()
+                usuario = User(
+                    username=dados["email"],
+                    email=dados["email"],
+                    first_name=dados["nome_completo"],
+                    is_active=dados["ativo"],
+                )
+                usuario.set_password(dados["senha"])
+                usuario.save()
+                integrante.user = usuario
+            usuario.save()
+            integrante.save()
+        messages.success(request, "Integrante da equipe salvo com sucesso.")
+        return redirect("equipe-list")
+
+    titulo = "Editar integrante" if integrante and integrante.pk else "Novo integrante"
+    return render(
+        request,
+        "clinica/equipe_form.html",
+        {"form": form, "titulo": titulo},
+    )
 
 
 def crud_config(model, form, title, fields):
@@ -124,7 +205,10 @@ def crud_list(request, recurso):
 @equipe_required
 def crud_create(request, recurso):
     config = CONFIGS[recurso]
-    form = config["form_class"](request.POST or None)
+    form_kwargs = {}
+    if recurso == "agendamentos":
+        form_kwargs["recepcionista_atual"] = request.user
+    form = config["form_class"](request.POST or None, **form_kwargs)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, f"{config['title']} salvo com sucesso.")
