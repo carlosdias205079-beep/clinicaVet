@@ -26,6 +26,11 @@ def home(request):
 
 def cadastro(request):
     if request.user.is_authenticated:
+        perfil = getattr(request.user, "perfil_clinica", None)
+        if perfil and perfil.perfil == "Tutor" and perfil.ativo:
+            return redirect("portal-cliente")
+        if request.user.is_staff or request.user.is_superuser:
+            return redirect("dashboard")
         return redirect("home")
 
     form = CadastroTutorForm(request.POST or None)
@@ -156,3 +161,80 @@ def crud_delete(request, recurso, pk):
             messages.error(request, "Não foi possível excluir: o registro possui vínculos no sistema.")
         return redirect("crud-list", recurso=recurso)
     return render(request, "clinica/confirm_delete.html", {"obj": obj, "config": config, "recurso": recurso})
+
+
+def obter_tutor_do_usuario(user):
+    if not user.is_authenticated:
+        return None
+    perfil = getattr(user, "perfil_clinica", None)
+    if not perfil or perfil.perfil != "Tutor" or not perfil.ativo:
+        return None
+    return (
+        Tutor.objects.filter(email__iexact=user.email).first()
+        or Tutor.objects.filter(nome_completo__iexact=perfil.nome_completo).first()
+    )
+
+
+def tutor_required(view_func):
+    @wraps(view_func)
+    def _wrapped_view(request, *args, **kwargs):
+        tutor = obter_tutor_do_usuario(request.user)
+        if not tutor:
+            return render(request, "registration/acesso_negado.html", status=403)
+        return view_func(request, *args, tutor=tutor, **kwargs)
+    return _wrapped_view
+
+
+@tutor_required
+def portal(request, tutor=None):
+    animais = Animal.objects.filter(tutor=tutor, ativo=True).prefetch_related(
+        "vacinas", "exames"
+    ).order_by("nome")
+    agendamentos = Agendamento.objects.filter(
+        animal__tutor=tutor,
+    ).select_related("animal", "veterinario").order_by("-data_hora_inicio")
+
+    proximos = agendamentos.filter(
+        data_hora_inicio__gte=timezone.now(),
+        status__in=["Agendado", "Confirmado"],
+    ).order_by("data_hora_inicio")
+    historico = Atendimento.objects.filter(animal__tutor=tutor).select_related(
+        "animal", "veterinario"
+    ).order_by("-data_atendimento")[:8]
+    vacinas = Vacina.objects.filter(animal__tutor=tutor).select_related("animal").order_by("-data_aplicacao")[:10]
+    exames = Exame.objects.filter(animal__tutor=tutor).select_related("animal").order_by("-data_solicitacao")[:10]
+
+    form = SolicitacaoAgendamentoForm(tutor=tutor)
+    if request.method == "POST":
+        form = SolicitacaoAgendamentoForm(request.POST, tutor=tutor)
+        if form.is_valid():
+            agendamento = form.save()
+            messages.success(request, f"Solicitação enviada para {agendamento.animal.nome}. Aguarde a confirmação da clínica.")
+            return redirect("portal-cliente")
+
+    context = {
+        "tutor": tutor,
+        "animais": animais,
+        "proximos_agendamentos": proximos,
+        "historico_atendimentos": historico,
+        "vacinas": vacinas,
+        "exames": exames,
+        "agendamento_form": form,
+        "total_animais": animais.count(),
+    }
+    return render(request, "clinica/portal.html", context)
+
+
+@tutor_required
+def cancelar_agendamento_portal(request, pk, tutor=None):
+    agendamento = get_object_or_404(
+        Agendamento,
+        pk=pk,
+        animal__tutor=tutor,
+        status__in=["Agendado", "Confirmado"],
+    )
+    if request.method == "POST":
+        agendamento.status = "Cancelado"
+        agendamento.save(update_fields=["status"])
+        messages.success(request, "Agendamento cancelado com sucesso.")
+    return redirect("portal-cliente")

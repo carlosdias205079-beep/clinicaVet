@@ -116,6 +116,38 @@ class PublicPagesTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_authenticated_tutor_cannot_open_public_signup(self):
+        user = get_user_model().objects.create_user(
+            username="tutor.portal@example.com",
+            email="tutor.portal@example.com",
+            password="Vet@2026-clinicaSafe",
+        )
+        Usuario.objects.create(user=user, nome_completo="Tutor Portal", perfil="Tutor")
+        Tutor.objects.create(
+            nome_completo="Tutor Portal",
+            cpf="222.333.444-55",
+            telefone="11999998888",
+            email="tutor.portal@example.com",
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("cadastro"))
+
+        self.assertRedirects(response, reverse("portal-cliente"))
+
+    def test_authenticated_staff_cannot_open_public_signup(self):
+        user = get_user_model().objects.create_user(
+            username="admin",
+            password="Vet@2026-clinicaSafe",
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("cadastro"))
+
+        self.assertRedirects(response, reverse("dashboard"))
+
 
 class ActiveStatusFormTests(TestCase):
     def setUp(self):

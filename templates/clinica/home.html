@@ -15,8 +15,18 @@
       <span><strong>Clínica Veterinária</strong><small>Gestão integrada</small></span>
     </a>
     <nav class="home-nav" aria-label="Navegação principal">
-      <a href="{% url 'cadastro' %}">Cadastro</a>
-      <a class="btn btn-primary home-nav-cta" href="{% url 'login' %}">Acessar sistema <span aria-hidden="true">→</span></a>
+      {% if request.user.is_authenticated %}
+        {% if request.user.perfil_clinica.perfil == 'Tutor' %}
+          <a href="{% url 'portal-cliente' %}">Meu portal</a>
+          <a class="btn btn-primary home-nav-cta" href="{% url 'portal-cliente' %}">Acessar meu portal <span aria-hidden="true">→</span></a>
+        {% else %}
+          <a href="{% url 'dashboard' %}">Área da equipe</a>
+          <a class="btn btn-primary home-nav-cta" href="{% url 'dashboard' %}">Ir ao painel <span aria-hidden="true">→</span></a>
+        {% endif %}
+      {% else %}
+        <a href="{% url 'cadastro' %}">Cadastro</a>
+        <a class="btn btn-primary home-nav-cta" href="{% url 'login' %}">Acessar sistema <span aria-hidden="true">→</span></a>
+      {% endif %}
     </nav>
   </header>
 

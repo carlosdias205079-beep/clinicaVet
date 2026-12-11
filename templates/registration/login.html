@@ -1,3 +1,4 @@
+{% load static %}
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -15,9 +16,23 @@
       <label for="id_username">Usuário ou e-mail</label><input class="form-control" id="id_username" name="username" autocomplete="username" required>
       <label for="id_password">Senha</label><input class="form-control" id="id_password" name="password" type="password" autocomplete="current-password" required>
       <button class="btn btn-primary btn-block" type="submit">Entrar no sistema</button>
-    </form>
+        </form>
     <p class="signup-login">Ainda não tem uma conta? <a href="{% url 'cadastro' %}">Cadastre-se</a></p>
     <a class="login-home-link" href="{% url 'home' %}">Voltar para a página inicial</a>
   </main>
+
+  <script>
+    const passwordInput = document.querySelector('#id_password');
+    const passwordToggle = document.querySelector('.auth-password-toggle');
+
+    passwordToggle?.addEventListener('click', () => {
+      const showing = passwordInput.type === 'text';
+      passwordInput.type = showing ? 'password' : 'text';
+      passwordToggle.textContent = showing ? 'Mostrar' : 'Ocultar';
+      passwordToggle.setAttribute('aria-label', showing ? 'Mostrar senha' : 'Ocultar senha');
+      passwordToggle.setAttribute('aria-pressed', String(!showing));
+      passwordInput.focus();
+    });
+  </script>
 </body>
 </html>

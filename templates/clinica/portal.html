@@ -1,0 +1,205 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meu portal | Clínica Veterinária</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}">
+</head>
+<body class="portal-page">
+  <aside class="portal-sidebar">
+    <a class="portal-brand" href="{% url 'portal-cliente' %}">
+      <span class="brand-mark">V</span>
+      <span><strong>Clínica Veterinária</strong><small>Portal do tutor</small></span>
+    </a>
+
+    <nav class="portal-nav" aria-label="Menu do portal">
+      <a class="active" href="#inicio"><span aria-hidden="true">⌂</span> Visão geral</a>
+      <a href="#meus-pets"><span aria-hidden="true">🐾</span> Meus animais</a>
+      <a href="#carteirinha"><span aria-hidden="true">♡</span> Carteirinha de saúde</a>
+      <a href="#agendamentos"><span aria-hidden="true">▦</span> Agendamentos</a>
+      <a href="#nova-solicitacao"><span aria-hidden="true">＋</span> Novo agendamento</a>
+    </nav>
+
+    <form action="{% url 'logout' %}" method="post" class="portal-logout">
+      {% csrf_token %}
+      <button type="submit"><span aria-hidden="true">↪</span> Sair da conta</button>
+    </form>
+  </aside>
+
+  <main class="portal-main">
+    <header class="portal-header" id="inicio">
+      <div>
+        <p class="portal-eyebrow">Meu portal</p>
+        <h1>Olá, {{ tutor.nome_completo|default:request.user.first_name|default:request.user.username }}!</h1>
+        <p>Acompanhe seus animais e cuide de cada detalhe da saúde deles.</p>
+      </div>
+      <div class="portal-profile-wrap">
+        <button class="portal-print-button" type="button" data-print-health aria-label="Imprimir carteirinha">
+          <span aria-hidden="true">▧</span> Imprimir
+        </button>
+        <button class="portal-profile" type="button" data-scroll-target="#nova-solicitacao" aria-label="Solicitar novo agendamento">
+          <span class="portal-profile-avatar">{{ tutor.nome_completo|first|default:"T" }}</span>
+          <span><strong>{{ tutor.nome_completo }}</strong><small>Tutor</small></span>
+        </button>
+      </div>
+    </header>
+
+    {% if messages %}
+      {% for message in messages %}<div class="portal-alert portal-alert-success" role="status"><span>✓</span>{{ message }}</div>{% endfor %}
+    {% endif %}
+
+    <section class="portal-stats" aria-label="Resumo">
+      <article class="portal-stat-card">
+        <span class="portal-stat-icon portal-stat-teal">🐾</span>
+        <div><small>Animais cadastrados</small><strong>{{ total_animais }}</strong></div>
+      </article>
+      <article class="portal-stat-card">
+        <span class="portal-stat-icon portal-stat-amber">▦</span>
+        <div><small>Próximos agendamentos</small><strong>{{ proximos_agendamentos|length }}</strong></div>
+      </article>
+      <article class="portal-stat-card">
+        <span class="portal-stat-icon portal-stat-mint">♡</span>
+        <div><small>Vacinas registradas</small><strong>{{ vacinas|length }}</strong></div>
+      </article>
+    </section>
+
+    <section class="portal-grid">
+      <div class="portal-column-main">
+        <section class="portal-panel" id="meus-pets">
+          <div class="portal-panel-header">
+            <div><p class="portal-eyebrow">Família</p><h2>Meus animais</h2></div>
+            <label class="portal-pet-search">
+              <span aria-hidden="true">⌕</span>
+              <input type="search" placeholder="Buscar animal" aria-label="Buscar animal" data-pet-search>
+            </label>
+          </div>
+          <div class="portal-pets-grid">
+            {% for animal in animais %}
+              <article class="portal-pet-card" data-pet-card data-pet-name="{{ animal.nome|lower }} {{ animal.especie|lower }} {{ animal.raca|lower }}">
+                <div class="portal-pet-avatar">{{ animal.nome|first }}</div>
+                <div class="portal-pet-info">
+                  <h3>{{ animal.nome }}</h3>
+                  <p>{{ animal.especie }}{% if animal.raca %} · {{ animal.raca }}{% endif %}</p>
+                  <span>{{ animal.sexo }}</span>
+                </div>
+                <button class="portal-pet-view" type="button" data-view-health="#carteirinha-{{ animal.pk }}" aria-label="Ver carteirinha de {{ animal.nome }}">Ver carteira <span>→</span></button>
+              </article>
+            {% empty %}
+              <div class="portal-empty"><span>🐾</span><strong>Nenhum animal cadastrado</strong><p>Entre em contato com a clínica para vincular seu animal à conta.</p></div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="portal-panel" id="agendamentos">
+          <div class="portal-panel-header">
+            <div><p class="portal-eyebrow">Agenda</p><h2>Próximos agendamentos</h2></div>
+            <a class="portal-link-button" href="#nova-solicitacao">+ Solicitar</a>
+          </div>
+          <div class="portal-appointments">
+            {% for item in proximos_agendamentos %}
+              <article class="portal-appointment">
+                <div class="portal-date"><strong>{{ item.data_hora_inicio|date:"d" }}</strong><span>{{ item.data_hora_inicio|date:"M" }}</span></div>
+                <div class="portal-appointment-info">
+                  <h3>{{ item.animal.nome }}</h3>
+                  <p>{{ item.data_hora_inicio|date:"l, d/m · H:i" }}{% if item.veterinario %} · {{ item.veterinario.nome_completo }}{% endif %}</p>
+                  {% if item.motivo %}<small>{{ item.motivo }}</small>{% endif %}
+                </div>
+                <span class="portal-status">{{ item.status }}</span>
+                <form method="post" action="{% url 'portal-cancelar-agendamento' item.pk %}" onsubmit="return confirm('Deseja cancelar este agendamento?')">
+                  {% csrf_token %}
+                  <button type="submit" class="portal-cancel-button" aria-label="Cancelar agendamento">Cancelar</button>
+                </form>
+              </article>
+            {% empty %}
+              <div class="portal-empty compact"><span>▦</span><strong>Você não tem consultas agendadas</strong><p>Use o formulário ao lado para solicitar um atendimento.</p></div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="portal-panel" id="carteirinha">
+          <div class="portal-panel-header"><div><p class="portal-eyebrow">Histórico de saúde</p><h2>Carteirinha de saúde</h2></div></div>
+          {% for animal in animais %}
+            <article class="portal-health-card" id="carteirinha-{{ animal.pk }}">
+              <header>
+                <div class="portal-pet-avatar small">{{ animal.nome|first }}</div>
+                <div><h3>{{ animal.nome }}</h3><p>{{ animal.especie }} · {{ animal.sexo }}{% if animal.data_nascimento %} · nasceu em {{ animal.data_nascimento|date:"d/m/Y" }}{% endif %}</p></div>
+              </header>
+              {% if animal.observacoes %}<p class="portal-observation"><strong>Observações:</strong> {{ animal.observacoes }}</p>{% endif %}
+              <div class="portal-health-columns">
+                <div>
+                  <h4>Vacinas</h4>
+                  {% for vacina in animal.vacinas.all|slice:":6" %}
+                    <div class="portal-health-row"><span>{{ vacina.tipo_vacina }}</span><small>{{ vacina.data_aplicacao|date:"d/m/Y" }}{% if vacina.data_proxima_dose %} · próxima: {{ vacina.data_proxima_dose|date:"d/m/Y" }}{% endif %}</small></div>
+                  {% empty %}<p class="portal-mini-empty">Nenhuma vacina registrada.</p>{% endfor %}
+                </div>
+                <div>
+                  <h4>Exames</h4>
+                  {% for exame in animal.exames.all|slice:":6" %}
+                    <div class="portal-health-row"><span>{{ exame.tipo_exame }}</span><small>{{ exame.status }} · {{ exame.data_solicitacao|date:"d/m/Y" }}</small></div>
+                  {% empty %}<p class="portal-mini-empty">Nenhum exame registrado.</p>{% endfor %}
+                </div>
+              </div>
+            </article>
+          {% empty %}
+            <p class="portal-mini-empty">A carteirinha será exibida após o cadastro de um animal.</p>
+          {% endfor %}
+        </section>
+
+        <section class="portal-panel" id="historico">
+          <div class="portal-panel-header"><div><p class="portal-eyebrow">Consultas anteriores</p><h2>Histórico clínico</h2></div></div>
+          <div class="portal-history">
+            {% for item in historico_atendimentos %}
+              <article><div class="portal-history-icon">🩺</div><div><h3>{{ item.animal.nome }}</h3><p>{{ item.diagnostico }}</p><small>{{ item.data_atendimento|date:"d/m/Y às H:i" }} · {{ item.veterinario.nome_completo }}</small></div></article>
+            {% empty %}<p class="portal-mini-empty">Nenhum atendimento registrado.</p>{% endfor %}
+          </div>
+        </section>
+      </div>
+
+      <aside class="portal-column-side">
+        <section class="portal-panel portal-request-panel" id="nova-solicitacao">
+          <div class="portal-panel-header"><div><p class="portal-eyebrow">Solicitar atendimento</p><h2>Novo agendamento</h2></div></div>
+
+          {% if agendamento_form.non_field_errors %}<div class="portal-alert portal-alert-danger">{{ agendamento_form.non_field_errors }}</div>{% endif %}
+          <form method="post" class="portal-request-form">
+            {% csrf_token %}
+            {% for field in agendamento_form %}
+              {% if field.name != "duracao" %}
+                <div class="portal-field">
+                  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                  {% for error in field.errors %}<small class="portal-field-error">{{ error }}</small>{% endfor %}
+                </div>
+              {% endif %}
+            {% endfor %}
+            <div class="portal-field">
+              <label for="{{ agendamento_form.duracao.id_for_label }}">{{ agendamento_form.duracao.label }}</label>
+              {{ agendamento_form.duracao }}
+              {% for error in agendamento_form.duracao.errors %}<small class="portal-field-error">{{ error }}</small>{% endfor %}
+            </div>
+            <button class="portal-submit" type="submit">Solicitar agendamento <span>→</span></button>
+          </form>
+          <p class="portal-request-note"><span>i</span> A solicitação ficará pendente até a confirmação da clínica.</p>
+        </section>
+
+        <section class="portal-panel portal-reminders">
+          <div class="portal-panel-header"><div><p class="portal-eyebrow">Lembretes</p><h2>Vacinas próximas</h2></div></div>
+          {% for vacina in vacinas %}
+            {% if vacina.data_proxima_dose %}
+              <div class="portal-reminder"><span class="portal-reminder-icon">💉</span><div><strong>{{ vacina.tipo_vacina }}</strong><small>{{ vacina.animal.nome }} · {{ vacina.data_proxima_dose|date:"d/m/Y" }}</small></div></div>
+            {% endif %}
+          {% empty %}<p class="portal-mini-empty">Nenhum lembrete de vacinação.</p>{% endfor %}
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <button class="portal-mobile-menu" type="button" aria-label="Abrir menu" aria-expanded="false" data-menu-toggle>
+    <span></span><span></span><span></span>
+  </button>
+
+  <script src="{% static 'js/portal.js' %}"></script>
+</body>
+</html>
