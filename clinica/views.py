@@ -13,7 +13,7 @@ from django.utils import timezone
 from .forms import (
     CadastroTutorForm, EquipeForm, TutorForm, AnimalForm, AgendamentoForm, AtendimentoForm,
     VacinaForm, ExameForm, MetodoPagamentoForm, ServicoForm,
-    AtendimentoServicoForm, PagamentoForm,
+    AtendimentoServicoForm, PagamentoForm, SolicitacaoAgendamentoForm,
 )
 from .models import (
     Usuario, Tutor, Animal, Agendamento, Atendimento, Vacina, Exame,
