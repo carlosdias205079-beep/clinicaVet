@@ -11,7 +11,7 @@
 <body class="home-page">
   <header class="home-header">
     <a class="home-brand" href="{% url 'home' %}" aria-label="Clínica Veterinária — início">
-      <span class="brand-mark">V</span>
+      <span class="brand-mark"><img src="{% static 'css/logo.png' %}" alt=""></span>
       <span><strong>Clínica Veterinária</strong><small>Gestão integrada</small></span>
     </a>
     <nav class="home-nav" aria-label="Navegação principal">
@@ -93,6 +93,6 @@
       <a class="btn home-cta-button" href="{% url 'login' %}">Entrar no sistema <span aria-hidden="true">→</span></a>
     </section>
   </main>
-  <footer class="home-footer"><a class="home-footer-brand" href="{% url 'home' %}"><span class="brand-mark">V</span> Clínica Veterinária</a><span>Organização para cuidar melhor.</span></footer>
+  <footer class="home-footer"><a class="home-footer-brand" href="{% url 'home' %}"><span class="brand-mark"><img src="{% static 'css/logo.png' %}" alt=""></span> Clínica Veterinária</a><span>Organização para cuidar melhor.</span></footer>
 </body>
 </html>

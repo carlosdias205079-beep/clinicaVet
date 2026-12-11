@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 
 class Usuario(models.Model):
@@ -71,7 +72,12 @@ class Agendamento(models.Model):
         ordering = ["data_hora_inicio"]
 
     def __str__(self):
-        return f"{self.animal.nome} — {self.data_hora_inicio:%d/%m/%Y %H:%M}"
+        data_hora = timezone.localtime(self.data_hora_inicio)
+        return (
+            f"{self.animal.tutor.nome_completo} — {self.animal.nome} — "
+            f"{self.veterinario.nome_completo} — "
+            f"{data_hora:%d/%m/%Y %H:%M}"
+        )
 
 
 class Atendimento(models.Model):
