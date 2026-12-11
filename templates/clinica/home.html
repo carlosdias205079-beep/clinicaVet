@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Organize a rotina da clínica veterinária e tenha mais tempo para cuidar dos animais.">
   <title>Início | Clínica Veterinária</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261211">
 </head>
 <body class="home-page">
   <header class="home-header">
@@ -93,6 +93,10 @@
       <a class="btn home-cta-button" href="{% url 'login' %}">Entrar no sistema <span aria-hidden="true">→</span></a>
     </section>
   </main>
-  <footer class="home-footer"><a class="home-footer-brand" href="{% url 'home' %}"><span class="brand-mark"><img src="{% static 'css/logo.png' %}" alt=""></span> Clínica Veterinária</a><span>Organização para cuidar melhor.</span></footer>
+  <footer class="home-footer">
+    <div class="home-footer-inner">
+      <p>© 2026 Clínica Veterinária<br><span>Organização para cuidar melhor.</span></p>
+    </div>
+  </footer>
 </body>
 </html>
